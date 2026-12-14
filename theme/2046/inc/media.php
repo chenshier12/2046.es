@@ -88,7 +88,7 @@ function nb2046_featured_image($post_id, $html) {
     }
     echo '<figure class="entry-featured">';
     echo wp_get_attachment_image($id, 'large', false, [
-        'sizes' => '(max-width: 740px) calc(100vw - 32px), 700px',
+        'sizes' => '(max-width: 780px) calc(100vw - 32px), 700px',
         'loading' => 'eager',
         'fetchpriority' => 'high',
     ]);
@@ -242,7 +242,7 @@ add_filter('wp_content_img_tag', function ($tag, $context) {
     }
     $sizes = (string) $processor->get_attribute('sizes');
     if (preg_match('/^(auto,\s*)?\(max-width: \d+px\) 100vw, (\d+)px$/', $sizes, $match) && (int) $match[2] > 700) {
-        $processor->set_attribute('sizes', $match[1] . '(max-width: 740px) calc(100vw - 32px), 700px');
+        $processor->set_attribute('sizes', $match[1] . '(max-width: 780px) calc(100vw - 32px), 700px');
     }
     return $processor->get_updated_html();
 }, 10, 2);
