@@ -72,13 +72,14 @@
         wrapper.append(table);
     });
     document.querySelectorAll('.entry-body img').forEach(img => {
-        if (img.closest('a') || !img.src) return;
+        if (img.closest('a, button, .wp-lightbox-container') || !img.src) return;
+        const media = img.closest('picture') || img;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'inline-image';
         button.setAttribute('aria-label', img.alt ? '查看图片 · ' + img.alt : '查看图片');
-        img.before(button);
-        button.append(img);
+        media.before(button);
+        button.append(media);
     });
     document.addEventListener('click', event => {
         const gridLink = event.target.closest('[data-image]');
@@ -90,7 +91,7 @@
             ? [...gridLink.closest('.gallery-grid').querySelectorAll('[data-image]')]
             : [...inlineButton.closest('.entry-body').querySelectorAll('.inline-image')];
         images = items.map(item => ({
-            src: item.href || item.querySelector('img').src,
+            src: item.href || item.querySelector('img').currentSrc || item.querySelector('img').src,
             alt: item.dataset.alt || item.querySelector('img')?.alt || '',
         }));
         showImage(items.indexOf(trigger));
@@ -185,187 +186,4 @@
         } catch {}
     }
 
-    const share = document.querySelector('#share');
-    const openShare = restoreOnClose(share);
-    const editor = share.querySelector('[data-editor]');
-    const quote = share.querySelector('[data-quote]');
-    const text = quote.querySelector('textarea');
-    const palette = share.querySelector('[data-palette]');
-    const ratio = share.querySelector('[data-ratio]');
-    const cover = share.querySelector('[data-cover]');
-    const coverLabel = share.querySelector('[data-cover-label]');
-    const canvas = share.querySelector('canvas');
-    const save = share.querySelector('[data-save]');
-    const status = share.querySelector('[role=status]');
-    const system = share.querySelector('[data-system]');
-    const link = share.querySelector('.share-link');
-    let article;
-    let renderNumber = 0;
-    let selectionBeforeClick = '';
-    function selectedIn(entry) {
-        const selection = getSelection();
-        return selection && entry.contains(selection.anchorNode) && entry.contains(selection.focusNode) ? selection.toString().trim() : '';
-    }
-    document.querySelectorAll('[data-share]').forEach(button => {
-        button.addEventListener('pointerdown', () => { selectionBeforeClick = selectedIn(button.closest('.entry-body') || button.closest('.entry').querySelector('.entry-body')); });
-        button.addEventListener('click', () => {
-            const entry = button.closest('.entry');
-            const body = entry.querySelector('.entry-body');
-            const image = body.querySelector('img');
-            article = {
-                ...button.dataset,
-                cover: button.dataset.cover || image?.src || '',
-                body: body.innerText.trim(),
-                selected: selectedIn(body) || selectionBeforeClick,
-            };
-            selectionBeforeClick = '';
-            text.value = (article.selected || article.body).slice(0, 1600);
-            editor.hidden = true;
-            link.hidden = true;
-            cover.checked = false;
-            coverLabel.hidden = !article.cover;
-            system.hidden = typeof navigator.share !== 'function';
-            status.textContent = '';
-            openShare(button);
-        });
-    });
-
-    function wrapLines(ctx, content, width) {
-        const lines = [];
-        const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity: 'grapheme'}) : null;
-        for (const paragraph of content.replace(/\r/g, '').split('\n')) {
-            let line = '';
-            const characters = segmenter ? [...segmenter.segment(paragraph)].map(item => item.segment) : Array.from(paragraph);
-            for (const character of characters) {
-                if (line && ctx.measureText(line + character).width > width) {
-                    lines.push(line);
-                    line = '';
-                }
-                line += character;
-            }
-            lines.push(line);
-        }
-        return lines;
-    }
-    function drawQR(ctx, url, x, y, size) {
-        const qr = qrcode(0, 'M');
-        qr.addData(url);
-        qr.make();
-        const count = qr.getModuleCount();
-        const pixel = Math.floor(size / (count + 8));
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x, y, (count + 8) * pixel, (count + 8) * pixel);
-        ctx.fillStyle = '#111';
-        for (let row = 0; row < count; row++) {
-            for (let column = 0; column < count; column++) {
-                if (qr.isDark(row, column)) ctx.fillRect(x + (column + 4) * pixel, y + (row + 4) * pixel, pixel, pixel);
-            }
-        }
-    }
-    async function loadCover(url) {
-        const image = new Image();
-        image.crossOrigin = 'anonymous';
-        image.src = url;
-        await image.decode();
-        return image;
-    }
-    async function render() {
-        const number = ++renderNumber;
-        const data = article;
-        const dark = palette.value === 'ink';
-        const height = ratio.value === 'portrait' ? 1440 : 1080;
-        save.disabled = true;
-        status.textContent = '';
-        let image;
-        if (cover.checked) {
-            status.textContent = '正在加载配图…';
-            try {
-                image = await loadCover(data.cover);
-            } catch {
-                if (number !== renderNumber) return;
-                cover.checked = false;
-                status.textContent = '无法使用配图，已改用文字。';
-            }
-        }
-        if (number !== renderNumber || !share.open) return;
-        canvas.width = 1080;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        const ink = dark ? '#eee9dc' : '#242422';
-        ctx.fillStyle = dark ? '#20211f' : '#f8f7f3';
-        ctx.fillRect(0, 0, canvas.width, height);
-        ctx.fillStyle = ink;
-        ctx.font = 'bold 62px Georgia, serif';
-        ctx.fillText('2046.', 80, 125);
-        ctx.font = '29px system-ui, sans-serif';
-        ctx.fillText(data.date, 80, height - 90);
-        let y = 206;
-        if (image) {
-            const factor = Math.min(920 / image.width, 290 / image.height);
-            ctx.drawImage(image, 80, y, image.width * factor, image.height * factor);
-            y += image.height * factor + 46;
-        }
-        if (data.title) {
-            ctx.font = 'bold 54px system-ui, sans-serif';
-            const title = wrapLines(ctx, data.title, 920);
-            title.slice(0, 2).forEach((line, index) => ctx.fillText(line + (index === 1 && title.length > 2 ? '…' : ''), 80, y += 65, 920));
-            y += 24;
-        }
-        ctx.font = '38px "Songti SC", Georgia, serif';
-        const lines = wrapLines(ctx, quote.hidden ? data.body : text.value, 920);
-        const capacity = Math.max(0, Math.floor((height - 280 - y) / 55));
-        lines.slice(0, capacity).forEach((line, index) => {
-            ctx.fillText(line + (index === capacity - 1 && lines.length > capacity ? '…' : ''), 80, y += 55, 920);
-        });
-        if (lines.length > capacity && !quote.hidden) {
-            status.textContent += ' 图片高度有限，超出部分已用省略号标记。可缩短摘录或切换比例。';
-        }
-        try {
-            drawQR(ctx, new URL(data.url).href, 830, height - 246, 180);
-            save.disabled = false;
-        } catch {
-            status.textContent = '无法生成文章二维码，请复制链接分享。';
-        }
-    }
-    share.querySelectorAll('[data-card]').forEach(button => button.addEventListener('click', () => {
-        editor.hidden = false;
-        quote.hidden = button.dataset.card !== 'quote';
-        render();
-    }));
-    for (const field of [text, palette, ratio, cover]) field.addEventListener('input', render);
-    share.addEventListener('close', () => { renderNumber++; });
-    share.querySelector('[data-copy]').addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(article.url);
-            status.textContent = '已复制文章链接。';
-        } catch {
-            link.hidden = false;
-            link.querySelector('input').value = article.url;
-            link.querySelector('input').select();
-            status.textContent = '请选择并复制文章链接。';
-        }
-    });
-    system.addEventListener('click', async () => {
-        try { await navigator.share({title: article.title, url: article.url}); }
-        catch (error) { if (error.name !== 'AbortError') status.textContent = '无法使用系统分享，请复制链接。'; }
-    });
-    save.addEventListener('click', () => {
-        try {
-            canvas.toBlob(blob => {
-                if (!blob) {
-                    status.textContent = '无法保存图片，请重试。';
-                    return;
-                }
-                const url = URL.createObjectURL(blob);
-                const download = document.createElement('a');
-                download.href = url;
-                download.download = '2046.png';
-                download.click();
-                setTimeout(() => URL.revokeObjectURL(url), 30000);
-                status.textContent = '已请求保存 PNG。';
-            }, 'image/png');
-        } catch {
-            status.textContent = '无法保存配图，请取消配图后重试。';
-        }
-    });
 })();

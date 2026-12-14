@@ -51,11 +51,19 @@ async function main() {
         await visible(admin.locator('#wpadminbar'));
         if (!process.env.TEST_REUSE_INSTALL) {
             if (!process.env.TEST_REUSE_PLUGIN) await install(admin, 'plugin', '2046-core-1.0.0.zip');
-            await install(admin, 'theme', '2046-theme-1.0.0.zip');
+            await install(admin, 'theme', '2046-theme-1.0.1.zip');
         }
         const seed = await admin.request.get(base + '/wp-admin/admin-post.php?action=nb2046_fixture');
         assert.equal(seed.status(), 200, (await seed.text()).slice(0, 300));
         const fixture = await seed.json();
+        if (process.env.TEST_CAPTURE_THEME_SCREENSHOT === '1') {
+            const thumbnail = await browser.newPage({viewport: {width: 1200, height: 900}, colorScheme: 'light'});
+            await visit(thumbnail, '/');
+            await thumbnail.locator('.gallery-grid img').first().evaluate(image => image.decode());
+            await thumbnail.evaluate(() => document.fonts.ready);
+            await thumbnail.screenshot({path: path.resolve(__dirname, '../theme/2046/screenshot.png')});
+            await thumbnail.close();
+        }
 
         const context = await browser.newContext({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
         const page = await context.newPage();

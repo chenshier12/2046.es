@@ -9,7 +9,7 @@ destination="$(realpath "$destination")"
 stage="$(mktemp -d)"
 (
     cd "$root/theme"
-    zip -qr "$stage/2046-theme-1.0.0.zip" 2046
+    zip -qr "$stage/2046-theme-1.0.1.zip" 2046
 )
 (
     cd "$root/plugin"
@@ -22,5 +22,5 @@ done
 rmdir "$stage"
 (
     cd "$destination"
-    sha256sum 2046-theme-1.0.0.zip 2046-core-1.0.0.zip > SHA256SUMS
+    sha256sum 2046-theme-1.0.1.zip 2046-core-1.0.0.zip > SHA256SUMS
 )

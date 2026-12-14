@@ -24,13 +24,14 @@ async function main() {
         const context = await browser.newContext({viewport: {width: 1280, height: 900}, permissions: ['clipboard-read', 'clipboard-write']});
         const page = await context.newPage();
         await page.goto(fixture.category, {waitUntil: 'domcontentloaded'});
-        for (const [source, expected] of [[500, 500], [501, 500], [1500, 500], [1501, 800]]) {
+        for (const [source, expected] of [[99, 99], [100, 100], [101, 99], [501, 99]]) {
             const id = fixture.posts[`字数 ${source}`].id;
             const article = page.locator('#post-' + id);
             const excerpt = await article.locator('.entry-body').innerText();
             assert.equal((excerpt.match(/字/g) || []).length, expected);
             assert.equal(await article.locator('.continue').count(), source === expected ? 0 : 1);
-            assert.equal(await article.locator('.entry-body p').count(), expected / 100);
+            assert.equal(Array.from(excerpt).length, source > 100 ? 100 : expected);
+            assert.equal(await article.locator('.entry-preview').count(), 1);
         }
 
         for (const size of [2, 4, 9, 10]) {
@@ -79,7 +80,7 @@ async function main() {
         assert.equal((await page.request.get(draft.url)).status(), 404);
 
         const result = {
-            checks: ['500、501、1500、1501 字节选边界及完整段落', '2、4、9、10 张图的网格列数与超出图片的浏览',
+            checks: ['99、100、101、501 字节选边界及省略号', '2、4、9、10 张图的网格列数与超出图片的浏览',
                 '档案分类筛选', '诗歌缩进、摘录编辑、复制真实链接、墨黑 1:1 PNG 下载和二维码解码',
                 '密码保护正文和草稿未公开'],
         };

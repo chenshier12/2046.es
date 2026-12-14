@@ -1,0 +1,40 @@
+body.login {
+    --login-paper: #f8f7f3;
+    --login-ink: #242422;
+    --login-rule: #a59c91;
+    --login-accent: #8c4038;
+    background: var(--login-paper);
+    color: var(--login-ink);
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    overflow-wrap: anywhere;
+}
+.login #login { box-sizing: border-box; inline-size: min(100% - 2rem, 23rem); }
+.login #loginform, .login #registerform, .login #lostpasswordform, .login #resetpassform,
+.login #login_error, .login .message, .login .success, .login .notice {
+    background: var(--login-paper);
+    color: var(--login-ink);
+    border: 1px solid var(--login-rule);
+    border-radius: .5rem;
+    box-shadow: none;
+}
+.login input:not([type="submit"]), .login select {
+    background: var(--login-paper);
+    color: var(--login-ink);
+    border-color: var(--login-rule);
+}
+.login .button-primary {
+    background: var(--login-accent);
+    border-color: var(--login-accent);
+    color: #fff;
+}
+.login .button-primary:hover { background: #71332d; }
+.login .button-secondary, .login a, .login #nav a, .login #backtoblog a { color: var(--login-ink); }
+.login :is(button,input,a,select):focus-visible {
+    outline: 2px solid var(--login-accent);
+    outline-offset: 3px;
+    box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+    body.login { --login-paper: #20211f; --login-ink: #eee9dc; --login-rule: #77736a; --login-accent: #e7a59a; }
+    .login .button-primary { background: #8c4038; border-color: #e7a59a; }
+}
