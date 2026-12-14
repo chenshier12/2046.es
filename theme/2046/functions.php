@@ -131,7 +131,11 @@ function nb2046_excerpt_html($html) {
         $result .= $doc->saveHTML($node);
         $count += nb2046_length($node->textContent);
         if ($count >= $target) {
-            return [$result, (bool) $node->nextSibling];
+            $remaining = $node->nextSibling;
+            while ($remaining && trim($remaining->textContent) === '' && $remaining->nodeType !== XML_ELEMENT_NODE) {
+                $remaining = $remaining->nextSibling;
+            }
+            return [$result, (bool) $remaining];
         }
     }
     return [$result, false];
@@ -149,10 +153,18 @@ function nb2046_media($html) {
         if (preg_match('/\bwp-image-(\d+)\b/', (string) $processor->get_attribute('class'), $match)) {
             $attachment = absint($match[1]);
         }
+        $alt = (string) $processor->get_attribute('alt');
+        $fallback = '<img loading="lazy" decoding="async" src="' . esc_url($src) . '" alt="' . esc_attr($alt) . '"';
+        foreach (['srcset', 'sizes', 'width', 'height'] as $name) {
+            $value = $processor->get_attribute($name);
+            if (is_string($value) && $value !== '') {
+                $fallback .= ' ' . $name . '="' . esc_attr($value) . '"';
+            }
+        }
         $images[$src] = [
             'full' => $attachment ? (wp_get_attachment_image_url($attachment, 'full') ?: $src) : $src,
-            'image' => $attachment ? wp_get_attachment_image($attachment, 'large', false, ['loading' => 'lazy']) : '',
-            'alt' => (string) $processor->get_attribute('alt'),
+            'image' => ($attachment ? wp_get_attachment_image($attachment, 'large', false, ['loading' => 'lazy']) : '') ?: $fallback . '>',
+            'alt' => $alt,
         ];
     }
     return $images;
@@ -165,11 +177,11 @@ function nb2046_gallery($images) {
     }
     printf('<div class="gallery-grid" data-columns="%d">', $count === 1 ? 1 : ($count <= 4 ? 2 : 3));
     $index = 0;
-    foreach ($images as $src => $image) {
+    foreach ($images as $image) {
         ++$index;
         printf('<a data-image data-alt="%s" href="%s"%s>', esc_attr($image['alt']), esc_url($image['full']), $index > 9 ? ' hidden' : '');
         if ($index <= 9) {
-            echo $image['image'] ?: '<img loading="lazy" decoding="async" src="' . esc_url($src) . '" alt="' . esc_attr($image['alt']) . '">';
+            echo $image['image'];
         }
         if ($index === 9 && $count > 9) {
             echo '<span class="more-images">+' . esc_html($count - 9) . '</span>';
