@@ -1,0 +1,129 @@
+{
+  "browser": "156.0.8078.79",
+  "checks": [
+    "后台活动主题加载真实首页截图，原图 1200 × 900",
+    "375px 首页、详情、档案、空搜索和注册页面实测。分享定位、复制、遮罩和键盘正常，无横向溢出或控制台错误",
+    "768px 首页、详情、档案、空搜索和注册页面实测。分享定位、复制、遮罩和键盘正常，无横向溢出或控制台错误",
+    "1440px 首页、详情、档案、空搜索和注册页面实测。分享定位、复制、遮罩和键盘正常，无横向溢出或控制台错误",
+    "延迟首图请求时预留了比例空间，图片解码前后的高度差小于 2px",
+    "中英法日阿文及组合字符在四种列表中按 100 字符截断，继续阅读、纯文本和档案分页正常",
+    "三个宽度验证经典固定尺寸、Gutenberg 相册、说明、横竖图、小图和特色图片；首图 eager、后续 lazy，保持比例",
+    "长中文标题和摘录生成两种尺寸 PNG，实际下载并解码；复制失败降级，系统分享能力注入验证参数，200% 根字号下按钮可用"
+  ],
+  "metrics": {
+    "375": {
+      "timelineImage": {
+        "width": 343,
+        "height": 192.9375,
+        "naturalWidth": 343,
+        "naturalHeight": 192,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/shore-768x432.jpg",
+        "left": 16,
+        "right": 359
+      },
+      "历史横图": {
+        "width": 343,
+        "height": 192.9375,
+        "naturalWidth": 343,
+        "naturalHeight": 192,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/wide-768x432.jpg",
+        "left": 16,
+        "right": 359
+      },
+      "纵向图片": {
+        "width": 167.25,
+        "height": 297.328125,
+        "naturalWidth": 343,
+        "naturalHeight": 609,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/portrait-576x1024.jpg",
+        "left": 16,
+        "right": 183.25
+      },
+      "小尺寸图片": {
+        "width": 94,
+        "height": 53,
+        "naturalWidth": 94,
+        "naturalHeight": 53,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/small.jpg",
+        "left": 191.75,
+        "right": 285.75
+      }
+    },
+    "768": {
+      "timelineImage": {
+        "width": 736,
+        "height": 414,
+        "naturalWidth": 736,
+        "naturalHeight": 414,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/shore-768x432.jpg",
+        "left": 16,
+        "right": 752
+      },
+      "历史横图": {
+        "width": 736,
+        "height": 414,
+        "naturalWidth": 736,
+        "naturalHeight": 414,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/wide-768x432.jpg",
+        "left": 16,
+        "right": 752
+      },
+      "纵向图片": {
+        "width": 363.75,
+        "height": 646.65625,
+        "naturalWidth": 735,
+        "naturalHeight": 1308,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/portrait.jpg",
+        "left": 16,
+        "right": 379.75
+      },
+      "小尺寸图片": {
+        "width": 94,
+        "height": 53,
+        "naturalWidth": 94,
+        "naturalHeight": 53,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/small.jpg",
+        "left": 388.25,
+        "right": 482.25
+      }
+    },
+    "1440": {
+      "timelineImage": {
+        "width": 780,
+        "height": 438.75,
+        "naturalWidth": 780,
+        "naturalHeight": 438,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/shore-1024x576.jpg",
+        "left": 120,
+        "right": 900
+      },
+      "历史横图": {
+        "width": 700,
+        "height": 393.75,
+        "naturalWidth": 700,
+        "naturalHeight": 393,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/wide-768x432.jpg",
+        "left": 370,
+        "right": 1070
+      },
+      "纵向图片": {
+        "width": 345.75,
+        "height": 614.65625,
+        "naturalWidth": 699,
+        "naturalHeight": 1244,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/portrait.jpg",
+        "left": 370,
+        "right": 715.75
+      },
+      "小尺寸图片": {
+        "width": 94,
+        "height": 53,
+        "naturalWidth": 94,
+        "naturalHeight": 53,
+        "source": "http://127.0.0.1:9406/wp-content/uploads/2026/12/small.jpg",
+        "left": 724.25,
+        "right": 818.25
+      }
+    }
+  }
+}
