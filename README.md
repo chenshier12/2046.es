@@ -12,6 +12,10 @@ V1.0 目标：可直接安装使用的自研 WordPress 主题与必要的独立�
 - [TECHNICAL.md](docs/TECHNICAL.md)：工程标准
 - [ACCEPTANCE.md](docs/ACCEPTANCE.md)：验收与发布
 
-计划目录：theme/2046、plugin/2046-core、.github/workflows。当前为需求初始化，尚无可安装版本。
+主题源码位于 `theme/2046`，核心插件位于 `plugin/2046-core`。运行 `scripts/package.sh` 可构建候选安装包。
 
-负责人决定产品与最终验收；ChatGPT 负责设计与规范；Codex 负责实现、测试和打包。代码计划采用 GPL-2.0-or-later（发布前提供完整许可证和依赖授权清单）；个人文学作品、照片及私人笔记不因代码公开而获得开源授权。公开仓库不得保存私人文章、生产数据或密钥。
+- [安装、配置与回退](docs/INSTALL.md)
+- [Markdown 批量发布](docs/MARKDOWN.md)
+- [依赖与许可证](docs/DEPENDENCIES.md)
+
+负责人决定产品与最终验收；ChatGPT 负责设计与规范；Codex 负责实现、测试和打包。代码采用 GPL-2.0-or-later；个人文学作品、照片及私人笔记不因代码公开而获得开源授权。公开仓库不得保存私人文章、生产数据或密钥。

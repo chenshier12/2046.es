@@ -1,0 +1,102 @@
+/*
+Theme Name: 2046 · 笔记空间
+Description: 以时间流、分类笔记和文学阅读为核心的主题。
+Version: 1.0.0
+Requires at least: 6.5
+Requires PHP: 8.1
+License: GPL-2.0-or-later
+Text Domain: notebook2046
+*/
+:root{color-scheme:light;--paper:#f8f7f3;--ink:#242422;--muted:#665f56;--accent:#8c4038;--rule:#dedad2;--serif:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif}
+@media(prefers-color-scheme:dark){:root:not([data-mode="light"]){color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842}}
+:root[data-mode="dark"]{color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.8 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.25em}
+a:hover,.current-menu-item>a,[aria-current="page"]{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select,input[type="submit"]{cursor:pointer}
+button,input,textarea,select{background:var(--paper);border:1px solid var(--rule);padding:.25rem .55rem}
+[hidden]{display:none!important}
+img,video,iframe{max-width:100%}img{height:auto;vertical-align:middle}
+figure{max-width:100%;margin-inline:0}figcaption{color:var(--muted);font-size:.875rem}
+.wrap{width:min(1200px,100% - 40px);margin-inline:auto}
+.skip{position:absolute;top:10px;left:10px;z-index:10;background:var(--paper);padding:.5rem;transform:translateY(-200%)}
+.skip:focus{transform:none}
+.screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.masthead{border-bottom:1px solid var(--rule)}
+.masthead .wrap{padding-block:1.25rem;display:flex;align-items:center;gap:1.5rem;justify-content:space-between}
+.brand{text-decoration:none;display:inline-flex;flex-direction:column;line-height:1.15;flex-shrink:0}
+.brand strong{font:700 2.4rem/1 var(--serif);letter-spacing:-.055em}
+.brand span{margin-top:.35rem;color:var(--muted);font-size:.825rem;letter-spacing:.13em}
+.site-navigation ul,.foot ul{padding:0;margin:0;list-style:none;display:flex;gap:.45rem 1.25rem;flex-wrap:wrap}
+.site-navigation a,.foot a{text-decoration:none}
+.site-navigation .sub-menu{margin-inline-start:.6rem;font-size:.875em}
+.controls,.actions,.meta{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.controls button,.actions button{border:0;padding:0;background:transparent;min-height:44px}
+.menu-toggle{display:none}
+.main-grid{display:grid;grid-template-columns:minmax(0,780px) minmax(0,240px);justify-content:space-between;gap:clamp(2rem,7vw,7rem);padding-block:2.5rem 4rem}
+.reading{width:min(700px,100% - 40px);margin:auto;padding-block:2.5rem 4rem}
+.literary{width:min(640px,100% - 40px)}
+.literary .entry-body{font-family:var(--serif);font-size:var(--reading-size,1.15rem);line-height:1.95}
+.poetry .entry-body{white-space:pre-wrap}
+.poetry p,.poetry figure,.poetry blockquote{margin-block:0 1rem}
+.entry{min-width:0;overflow-wrap:anywhere}
+.stream .entry{padding-block:0 1.65rem;margin-block:0 1.75rem;border-bottom:1px solid var(--rule)}
+.entry-body{display:flow-root}
+.entry-body>:first-child{margin-top:.65rem}
+.entry-body>:last-child{margin-bottom:.75rem}
+h1,h2,h3{line-height:1.3}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:.65rem 0 1rem}
+h2{font-size:1.4rem;margin:.5rem 0 .65rem}
+.entry h2 a{text-decoration:none}
+.meta,.actions,.tags,.foot,.sidebar{color:var(--muted);font-size:.9rem}
+.actions a,.actions button,.continue{color:var(--accent)}
+.actions [aria-pressed="true"]{font-weight:bold}
+.tags{margin:.5rem 0 0}
+.sidebar{border-inline-start:1px solid var(--rule);padding-inline-start:1.25rem;align-self:start}
+.sidebar section+section{margin-top:1.3rem}
+.sidebar h2{color:var(--ink);font-size:1rem}
+.sidebar ul{list-style:none;padding:0;margin:0}
+.foot{border-top:1px solid var(--rule);padding-block:1.5rem 2rem}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-block:.6rem 1rem}
+.gallery-grid[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gallery-grid[data-columns="1"]{grid-template-columns:1fr}
+.gallery-grid>a{display:block;position:relative}
+.gallery-grid img{width:100%;aspect-ratio:1;object-fit:cover}
+.gallery-grid[data-columns="1"] img{width:auto;aspect-ratio:auto}
+.more-images{position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:white;font-size:1.4rem}
+.entry-body pre,.entry-body .wp-block-table,.table-scroll{overflow:auto;max-width:100%;border:1px solid var(--rule);padding:.5rem}
+.entry-body blockquote{border-inline-start:2px solid var(--rule);margin-inline:0;padding-inline-start:1rem}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--rule);width:min(36rem,100% - 24px);max-height:calc(100% - 24px);padding:1rem}
+dialog::backdrop{background:#0009}
+dialog header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+dialog textarea,dialog canvas{width:100%}
+dialog canvas{display:block;height:auto;max-width:22rem;margin:1rem auto;border:1px solid var(--rule)}
+.image-dialog{width:min(92vw,1100px);text-align:center}
+.image-dialog figure{max-height:65vh;overflow:auto;touch-action:pan-y}
+.image-dialog img{max-height:64vh;object-fit:contain}
+.image-dialog img.zoom{max-height:none;max-width:none;width:180%}
+.archive details{border-bottom:1px solid var(--rule);padding:.65rem 0}
+.archive summary{cursor:pointer}
+.archive time{font-variant-numeric:tabular-nums;color:var(--muted);margin-inline-end:1rem}
+.comments{margin-block:2rem;border-top:1px solid var(--rule);padding-top:1rem}
+.comments ol{padding-inline-start:1rem}
+.comment-body{overflow-wrap:anywhere;border-bottom:1px solid var(--rule);padding-block:1rem}
+.comments textarea{width:100%}
+.search-form{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.search-form input{max-width:100%;width:14rem}
+.pagination{display:flex;gap:.5rem}
+@media(max-width:780px){
+.wrap,.reading,.literary{width:calc(100% - 32px)}
+.masthead .wrap{flex-wrap:wrap;gap:.25rem .75rem;padding-block:.85rem}
+.menu-toggle{display:inline-block}
+.site-navigation{display:none;order:3;flex-basis:100%}
+.site-navigation[data-open]{display:block;padding-block:.5rem}
+.main-grid{display:block;padding-top:1.5rem}
+.sidebar{display:none}
+}
+.inline-image{display:inline-block;border:0;padding:0;max-width:100%;background:transparent;cursor:zoom-in}
+.pagination .nav-links{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1rem}
+.actions button{min-width:44px;text-align:start}
