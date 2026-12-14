@@ -1,0 +1,23 @@
+name: Package checks
+on:
+  pull_request:
+  push:
+    branches: ['feature/**']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP, JavaScript and Python syntax
+        run: |
+          find theme plugin -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check theme/2046/assets/site.js
+          node --check theme/2046/assets/mode.js
+          python3 -m py_compile scripts/publish_markdown.py
+      - run: scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-installers
+          path: dist/
