@@ -1,0 +1,21 @@
+name: WordPress candidate packages
+on:
+  push:
+    tags: ['v*.*.*-rc.*']
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/package.sh
+      - name: Verify the packages and attach them to the draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease' | grep -Fx true
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release upload "$RELEASE_TAG" dist/2046-theme-1.0.0.zip dist/2046-core-1.0.0.zip dist/SHA256SUMS
