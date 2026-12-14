@@ -13,4 +13,7 @@
    ```
 
 3. 等待 Ready。让 Node 能解析上述测试依赖，运行 `node tests/browser.cjs`。测试从后台上传并启用两个 ZIP，并产生 `dist/browser-results.json`、`dist/screenshots/` 与实际下载的海报。已安装这套包时可以设置 `TEST_REUSE_INSTALL=1` 复查功能。
-4. 测试夹具只允许在 `WP_ENVIRONMENT_TYPE=local` 下工作。它会生成合成数据，拦截外部请求和试验邮箱，切勿在生产环境挂载夹具。
+4. 运行 `node tests/acceptance-extra.cjs` 可检查平板、SEO、并发点赞与插件停用恢复。
+5. 运行 `node tests/boundaries.cjs` 检查节选和图组边界、档案筛选、诗歌及方形分享。该步骤增添合成文章，应在基础抓图之后运行。
+6. 使用隔离站应用密码，设置 `WP_URL`、`WP_USERNAME`、`WP_APP_PASSWORD` 并运行 `python3 tests/markdown-smoke.py`。测试会在隔离站实际发布一篇合成文章。
+7. 测试夹具只允许在 `WP_ENVIRONMENT_TYPE=local` 下工作。它会生成合成数据，拦截外部请求和试验邮箱，切勿在生产环境挂载夹具。

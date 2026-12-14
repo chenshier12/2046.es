@@ -191,8 +191,21 @@ function nb2046_gallery($images) {
     echo '</div>';
 }
 
+function nb2046_content_html($id, $genre) {
+    $raw = get_post_field('post_content', $id);
+    if ($genre !== 'poetry') {
+        return apply_filters('the_content', $raw);
+    }
+    if (!has_blocks($raw) && wp_strip_all_tags(trim($raw)) === trim($raw)) {
+        return '<div class="poem-text">' . esc_html($raw) . '</div>';
+    }
+    $html = apply_filters('the_content', $raw);
+    return preg_replace('~(<br\s*/?>)\h*\r?\n~i', '$1', $html);
+}
+
 function nb2046_entry($single) {
     $id = get_the_ID();
+    $genre = nb2046_genre($id);
     $title = get_the_title();
     $public = get_post_status($id) === 'publish' && !get_post_field('post_password', $id);
     $show_actions = $public && get_post_type($id) === 'post';
@@ -201,7 +214,7 @@ function nb2046_entry($single) {
     $images = [];
     $truncated = false;
     ?>
-    <article <?php post_class('entry'); ?> id="post-<?php echo esc_attr($id); ?>">
+    <article <?php post_class(['entry', $genre]); ?> id="post-<?php echo esc_attr($id); ?>">
         <?php if (get_post_type() === 'post') : ?>
             <div class="meta"><time datetime="<?php echo esc_attr(get_the_date(DATE_W3C)); ?>"><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($date); ?></a></time><?php the_category(' · '); ?></div>
         <?php endif; ?>
@@ -215,10 +228,14 @@ function nb2046_entry($single) {
         if (post_password_required()) {
             echo get_the_password_form();
         } elseif ($single) {
-            the_content();
-            wp_link_pages();
+            if ($genre === 'poetry') {
+                echo nb2046_content_html($id, $genre);
+            } else {
+                the_content();
+                wp_link_pages();
+            }
         } else {
-            $html = apply_filters('the_content', get_post_field('post_content', $id));
+            $html = nb2046_content_html($id, $genre);
             $images = nb2046_media($html);
             $html = preg_replace('~<img\b[^>]*>~i', '', $html);
             [$excerpt, $truncated] = nb2046_excerpt_html($html);

@@ -121,3 +121,45 @@ add_action('admin_post_nb2046_fixture_mail', function () {
     }
     wp_send_json(['message' => get_option('nb2046_test_mail_' . md5($email), '')]);
 });
+
+add_action('admin_post_nb2046_fixture_boundaries', function () {
+    if (!current_user_can('manage_options')) {
+        wp_die('Fixture requires an administrator.', '', ['response' => 403]);
+    }
+    $archive = get_option('nb2046_fixture');
+    $asset = get_the_post_thumbnail_url($archive['posts'][0]['id'], 'large');
+    $category = get_term_by('slug', 'fixture-boundaries', 'category');
+    if (!$category) {
+        $created = wp_insert_term('验收边界', 'category', ['slug' => 'fixture-boundaries']);
+        $category = get_category($created['term_id']);
+    }
+    $posts = [];
+    foreach ([500, 501, 1500, 1501] as $count) {
+        $paragraphs = '';
+        for ($offset = 0; $offset < $count; $offset += 100) {
+            $paragraphs .= '<p>' . str_repeat('字', min(100, $count - $offset)) . '</p>';
+        }
+        $posts[] = ['字数 ' . $count, $paragraphs, 'publish'];
+    }
+    foreach ([2, 4, 9, 10] as $size) {
+        $markup = '';
+        for ($index = 1; $index <= $size; ++$index) {
+            $markup .= '<img width="1024" height="576" src="' . esc_url(add_query_arg('picture', $index, $asset)) . '" alt="合成图 ' . $index . '">';
+        }
+        $posts[] = ['图组 ' . $size, $markup, 'publish'];
+    }
+    $posts[] = ['保密测试文章', 'synthetic-protected-content-2046', 'publish', 'synthetic-test-password'];
+    $posts[] = ['草稿测试文章', 'synthetic-draft-content-2046', 'draft'];
+    $data = ['category' => get_category_link($category), 'archive' => $archive['archive'], 'literature_id' => nb2046_category('literature')];
+    foreach ($posts as $index => $post) {
+        $id = wp_insert_post([
+            'post_title' => $post[0], 'post_content' => $post[1], 'post_status' => $post[2],
+            'post_password' => $post[3] ?? '', 'post_name' => 'fixture-boundary-' . $index,
+            'post_category' => [$category->term_id],
+        ]);
+        $data['posts'][$post[0]] = ['id' => $id, 'url' => get_permalink($id)];
+    }
+    $data['poetry'] = $archive['posts'][4]['url'];
+    update_option('posts_per_page', 12);
+    wp_send_json($data);
+});
