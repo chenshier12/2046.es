@@ -134,7 +134,7 @@ add_action('admin_post_nb2046_fixture_boundaries', function () {
         $category = get_category($created['term_id']);
     }
     $posts = [];
-    foreach ([500, 501, 1500, 1501] as $count) {
+    foreach ([99, 100, 101, 501] as $count) {
         $paragraphs = '';
         for ($offset = 0; $offset < $count; $offset += 100) {
             $paragraphs .= '<p>' . str_repeat('字', min(100, $count - $offset)) . '</p>';
@@ -161,5 +161,65 @@ add_action('admin_post_nb2046_fixture_boundaries', function () {
     }
     $data['poetry'] = $archive['posts'][4]['url'];
     update_option('posts_per_page', 12);
+    wp_send_json($data);
+});
+
+add_action('admin_post_nb2046_fixture_theme_ui', function () {
+    if (!current_user_can('manage_options')) {
+        wp_die('Fixture requires an administrator.', '', ['response' => 403]);
+    }
+    if ($existing = get_option('nb2046_fixture_theme_ui')) {
+        wp_send_json($existing);
+    }
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    $category = wp_create_category('UI-验收');
+    $posts = [];
+    foreach ([
+        'zh' => '界面验收中文 ' . str_repeat('长标题保持清晰并自动换行', 16),
+        'en' => 'Theme test English, beyond a hundred characters',
+        'mixed' => 'Theme test Français 日本語 العربية 😀',
+    ] as $key => $title) {
+        $body = [
+            'zh' => '界面验收中文 ' . str_repeat('编辑器中保存的原文保持不变。', 35),
+            'en' => 'Theme test English ' . str_repeat('Character boundaries apply to every language. ', 15),
+            'mixed' => 'Theme test Français 日本語 العربية ' . str_repeat("e\u{0301} 👩‍💻 日本語 العربية &amp; ", 24),
+        ][$key];
+        $id = wp_insert_post([
+            'post_title' => $title, 'post_name' => "fixture-ui-$key", 'post_status' => 'publish',
+            'post_date' => '2025-06-02 12:00:00', 'post_category' => [$category],
+            'post_content' => '<p><strong>' . $body . '</strong></p><p>正文末尾 END OF BODY</p>',
+            'comment_status' => 'open', 'post_excerpt' => '保留手工摘要',
+        ]);
+        $posts[$key] = ['id' => $id, 'url' => get_permalink($id)];
+    }
+    $attachments = [];
+    foreach (['wide', 'portrait', 'small'] as $name) {
+        $upload = wp_upload_bits("$name.jpg", null, file_get_contents("/test-data/$name.jpg"));
+        $id = wp_insert_attachment(['post_title' => $name, 'post_mime_type' => 'image/jpeg'], $upload['file'], $posts['zh']['id']);
+        wp_update_attachment_metadata($id, wp_generate_attachment_metadata($id, $upload['file']));
+        $attachments[$name] = $id;
+    }
+    $wide = wp_get_attachment_image_url($attachments['wide'], 'full');
+    $portrait = wp_get_attachment_image_url($attachments['portrait'], 'full');
+    $small = wp_get_attachment_image_url($attachments['small'], 'full');
+    $body = get_post_field('post_content', $posts['zh']['id']);
+    $body .= sprintf('<div class="wp-caption" style="width: 2500px"><img alt="历史横图" width="2400" height="1350" style="width:2400px;height:1350px" src="%s"><p class="wp-caption-text">横图说明</p></div>', esc_url($wide));
+    $body .= str_repeat('<p>正文后面的图片保留延迟加载。</p>', 26);
+    $body .= sprintf('<!-- wp:gallery {"linkTo":"none"} --><figure class="wp-block-gallery has-nested-images columns-2 wp-block-gallery-1 is-layout-flex"><!-- wp:image {"id":%d,"sizeSlug":"full"} --><figure class="wp-block-image size-full"><img alt="纵向图片" class="wp-image-%d" width="720" height="1280" src="%s"/><figcaption class="wp-element-caption">纵图说明</figcaption></figure><!-- /wp:image -->
+    <!-- wp:image {"id":%d,"sizeSlug":"full"} --><figure class="wp-block-image size-full"><img alt="小尺寸图片" class="wp-image-%d" width="94" height="53" style="width:500px;height:200px" src="%s"/><figcaption class="wp-element-caption">小图说明</figcaption></figure><!-- /wp:image --></figure><!-- /wp:gallery -->',
+        $attachments['portrait'], $attachments['portrait'], esc_url($portrait), $attachments['small'], $attachments['small'], esc_url($small));
+    wp_update_post(['ID' => $posts['zh']['id'], 'post_content' => $body]);
+    set_post_thumbnail($posts['en']['id'], $attachments['portrait']);
+
+    foreach (range(1, 24) as $index) {
+        wp_insert_post([
+            'post_title' => "历史归档验收 $index", 'post_content' => '按页读取历史内容。',
+            'post_date' => sprintf('2021-08-%02d 08:00:00', $index),
+            'post_category' => [$category], 'post_status' => 'publish',
+        ]);
+    }
+
+    $data = ['posts' => $posts, 'category' => get_category_link($category), 'archive' => get_permalink(get_theme_mod('nb2046_archive'))];
+    update_option('nb2046_fixture_theme_ui', $data);
     wp_send_json($data);
 });

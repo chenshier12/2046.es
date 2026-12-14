@@ -13,16 +13,29 @@ add_action('after_setup_theme', function () {
 });
 
 add_action('wp_enqueue_scripts', function () {
-    wp_enqueue_style('nb2046', get_stylesheet_uri(), [], '1.0.0');
-    wp_enqueue_script('nb2046-mode', get_theme_file_uri('assets/mode.js'), [], '1.0.0');
-    wp_enqueue_script('nb2046-qr', get_theme_file_uri('assets/qrcode.js'), [], '1.4.4', true);
-    wp_enqueue_script('nb2046', get_theme_file_uri('assets/site.js'), ['nb2046-qr'], '1.0.0', true);
+    $version = wp_get_theme(get_template())->get('Version');
+    wp_enqueue_style('nb2046', get_stylesheet_uri(), [], $version);
+    wp_enqueue_script('nb2046-mode', get_theme_file_uri('assets/mode.js'), [], $version);
+    wp_enqueue_script('nb2046', get_theme_file_uri('assets/site.js'), [], $version, true);
+    if (nb2046_share_available()) {
+        wp_enqueue_script('nb2046-qr', get_theme_file_uri('assets/qrcode.js'), [], '1.4.4', true);
+        wp_enqueue_script('nb2046-share', get_theme_file_uri('assets/share.js'), ['nb2046-qr'], $version, true);
+    }
     wp_add_inline_script('nb2046', 'window.nb2046 = ' . wp_json_encode([
         'likes' => function_exists('nb2046_like_endpoint') ? rest_url('2046/v1/likes') : '',
     ], JSON_HEX_TAG) . ';', 'before');
     if (is_singular() && comments_open() && get_option('thread_comments')) {
         wp_enqueue_script('comment-reply');
     }
+});
+
+function nb2046_share_available() {
+    return is_home() || is_archive() || is_search()
+        || (is_singular('post') && !get_post_field('post_password', get_queried_object_id()));
+}
+
+add_action('login_enqueue_scripts', function () {
+    wp_enqueue_style('nb2046-login', get_theme_file_uri('assets/login.css'), ['login'], wp_get_theme(get_template())->get('Version'));
 });
 
 add_action('customize_register', function ($customizer) {
@@ -39,12 +52,6 @@ add_action('customize_register', function ($customizer) {
     }
     $customizer->add_setting('nb2046_archive', ['sanitize_callback' => 'absint']);
     $customizer->add_control('nb2046_archive', ['section' => 'nb2046', 'label' => '时间档案页面', 'type' => 'dropdown-pages']);
-    foreach (['short' => ['短文上限', 500], 'long' => ['长文起点', 1500], 'excerpt' => ['长文节选字数', 800]] as $key => [$label, $default]) {
-        $customizer->add_setting('nb2046_' . $key, ['default' => $default, 'sanitize_callback' => 'absint']);
-        $customizer->add_control('nb2046_' . $key, [
-            'section' => 'nb2046', 'label' => $label, 'type' => 'number', 'input_attrs' => ['min' => 1, 'max' => 10000],
-        ]);
-    }
     $customizer->add_setting('nb2046_seo', ['default' => true, 'sanitize_callback' => 'rest_sanitize_boolean']);
     $customizer->add_control('nb2046_seo', ['section' => 'nb2046', 'label' => '输出文章 SEO 元信息', 'type' => 'checkbox']);
 });
@@ -106,90 +113,8 @@ function nb2046_plain($html) {
     return trim(html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 }
 
-function nb2046_length($text) {
-    // For spaced languages, count words. Count CJK characters individually.
-    return preg_match_all('/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]|[^\s\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]+/u', $text);
-}
-
-function nb2046_excerpt_html($html) {
-    $short = max(1, absint(get_theme_mod('nb2046_short', 500)));
-    $long = max($short, absint(get_theme_mod('nb2046_long', 1500)));
-    $length = nb2046_length(nb2046_plain($html));
-    if ($length <= $short) {
-        return [$html, false];
-    }
-    $target = $length > $long ? max($short, absint(get_theme_mod('nb2046_excerpt', 800))) : $short;
-    if (!class_exists('DOMDocument')) {
-        return [wpautop(esc_html(wp_trim_words(nb2046_plain($html), $target))), true];
-    }
-    $doc = new DOMDocument();
-    $doc->loadHTML('<?xml encoding="UTF-8"><html><body>' . $html . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
-    $body = $doc->getElementsByTagName('body')->item(0);
-    $result = '';
-    $count = 0;
-    foreach ($body->childNodes as $node) {
-        $result .= $doc->saveHTML($node);
-        $count += nb2046_length($node->textContent);
-        if ($count >= $target) {
-            $remaining = $node->nextSibling;
-            while ($remaining && trim($remaining->textContent) === '' && $remaining->nodeType !== XML_ELEMENT_NODE) {
-                $remaining = $remaining->nextSibling;
-            }
-            return [$result, (bool) $remaining];
-        }
-    }
-    return [$result, false];
-}
-
-function nb2046_media($html) {
-    $processor = new WP_HTML_Tag_Processor($html);
-    $images = [];
-    while ($processor->next_tag('IMG')) {
-        $src = $processor->get_attribute('src');
-        if (!$src || isset($images[$src]) || !esc_url($src)) {
-            continue;
-        }
-        $attachment = 0;
-        if (preg_match('/\bwp-image-(\d+)\b/', (string) $processor->get_attribute('class'), $match)) {
-            $attachment = absint($match[1]);
-        }
-        $alt = (string) $processor->get_attribute('alt');
-        $fallback = '<img loading="lazy" decoding="async" src="' . esc_url($src) . '" alt="' . esc_attr($alt) . '"';
-        foreach (['srcset', 'sizes', 'width', 'height'] as $name) {
-            $value = $processor->get_attribute($name);
-            if (is_string($value) && $value !== '') {
-                $fallback .= ' ' . $name . '="' . esc_attr($value) . '"';
-            }
-        }
-        $images[$src] = [
-            'full' => $attachment ? (wp_get_attachment_image_url($attachment, 'full') ?: $src) : $src,
-            'image' => ($attachment ? wp_get_attachment_image($attachment, 'large', false, ['loading' => 'lazy']) : '') ?: $fallback . '>',
-            'alt' => $alt,
-        ];
-    }
-    return $images;
-}
-
-function nb2046_gallery($images) {
-    $count = count($images);
-    if (!$count) {
-        return;
-    }
-    printf('<div class="gallery-grid" data-columns="%d">', $count === 1 ? 1 : ($count <= 4 ? 2 : 3));
-    $index = 0;
-    foreach ($images as $image) {
-        ++$index;
-        printf('<a data-image data-alt="%s" href="%s"%s>', esc_attr($image['alt']), esc_url($image['full']), $index > 9 ? ' hidden' : '');
-        if ($index <= 9) {
-            echo $image['image'];
-        }
-        if ($index === 9 && $count > 9) {
-            echo '<span class="more-images">+' . esc_html($count - 9) . '</span>';
-        }
-        echo '</a>';
-    }
-    echo '</div>';
-}
+require_once get_theme_file_path('inc/previews.php');
+require_once get_theme_file_path('inc/media.php');
 
 function nb2046_content_html($id, $genre) {
     $raw = get_post_field('post_content', $id);
@@ -211,8 +136,8 @@ function nb2046_entry($single) {
     $show_actions = $public && get_post_type($id) === 'post';
     $date = get_the_date();
     $url = get_permalink();
-    $images = [];
     $truncated = false;
+    $cover = get_the_post_thumbnail_url($id, 'large');
     ?>
     <article <?php post_class(['entry', $genre]); ?> id="post-<?php echo esc_attr($id); ?>">
         <?php if (get_post_type() === 'post') : ?>
@@ -228,40 +153,38 @@ function nb2046_entry($single) {
         if (post_password_required()) {
             echo get_the_password_form();
         } elseif ($single) {
-            if ($genre === 'poetry') {
-                echo nb2046_content_html($id, $genre);
-            } else {
-                the_content();
-                wp_link_pages();
-            }
+            $html = $genre === 'poetry' ? nb2046_content_html($id, $genre) : apply_filters('the_content', get_the_content());
+            $has_featured = nb2046_featured_image($id, $html);
+            echo str_replace(']]>', ']]&gt;', nb2046_prepare_detail_images($html, $has_featured));
+            wp_link_pages();
         } else {
             $html = nb2046_content_html($id, $genre);
-            $images = nb2046_media($html);
-            $html = preg_replace('~<img\b[^>]*>~i', '', $html);
-            [$excerpt, $truncated] = nb2046_excerpt_html($html);
-            echo $excerpt;
+            $images = nb2046_media($html, $id);
+            [$excerpt, $truncated] = nb2046_preview(strip_shortcodes(get_post_field('post_content', $id)));
+            if ($excerpt !== '') {
+                echo '<p class="entry-preview">' . esc_html($excerpt) . '</p>';
+            }
+            if (!$cover && $images) {
+                $cover = reset($images)['full'];
+            }
         }
         ?>
         </div>
         <?php
-        if (!$single) {
+        if (!$single && !empty($images)) {
             nb2046_gallery($images);
         }
         if ($truncated) {
             echo '<p><a class="continue" href="' . esc_url($url) . '">继续阅读</a></p>';
         }
         if ($show_actions) :
-            $cover = get_the_post_thumbnail_url($id, 'large');
-            if (!$cover && $images) {
-                $cover = reset($images)['full'];
-            }
             ?>
             <div class="actions">
                 <?php if (function_exists('nb2046_like_endpoint')) : ?>
                     <button type="button" data-like="<?php echo esc_attr($id); ?>" aria-pressed="false" disabled><span aria-hidden="true">♡</span> <span data-count></span><span class="screen-reader-text">点赞</span></button>
                 <?php endif; ?>
                 <?php if (comments_open() || get_comments_number()) : ?>
-                    <a href="<?php echo esc_url($url . '#comments'); ?>">评论 <?php echo esc_html(get_comments_number()); ?></a>
+                    <a href="<?php echo esc_url($url . '#comments'); ?>">评论</a>
                 <?php endif; ?>
                 <button type="button" data-share data-url="<?php echo esc_url(wp_get_canonical_url($id) ?: $url); ?>" data-title="<?php echo esc_attr($title); ?>" data-date="<?php echo esc_attr($date); ?>" data-cover="<?php echo esc_url($cover ?: ''); ?>">分享</button>
                 <span role="status" data-like-status></span>
@@ -322,7 +245,7 @@ function nb2046_timeline() {
     $selected = isset($_GET['notebook']) && is_scalar($_GET['notebook']) ? absint($_GET['notebook']) : 0;
     $selected = in_array($selected, $choices, true) ? $selected : 0;
     if ($choices) {
-        echo '<form method="get" action="' . esc_url(get_permalink()) . '">';
+        echo '<form class="archive-filter" method="get" action="' . esc_url(get_permalink()) . '">';
         if (!get_option('permalink_structure')) {
             echo '<input type="hidden" name="page_id" value="' . esc_attr(get_the_ID()) . '">';
         }
@@ -335,39 +258,68 @@ function nb2046_timeline() {
         }
         echo '</select></label> <button>筛选</button></form>';
     }
-    $query = [
-        'numberposts' => -1, 'post_status' => 'publish', 'has_password' => false, 'fields' => 'ids',
-        'update_post_term_cache' => false,
+    $page = isset($_GET['archive_page']) && is_scalar($_GET['archive_page']) ? max(1, absint($_GET['archive_page'])) : 1;
+    $args = [
+        'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 20, 'paged' => $page,
+        'ignore_sticky_posts' => true, 'update_post_term_cache' => false, 'nb2046_timeline' => true,
     ];
     if ($selected) {
-        $query['cat'] = $selected;
+        $args['cat'] = $selected;
     }
-    $ids = get_posts($query);
-    if (!$ids) {
-        echo '<p>这个分类暂时没有可归档的文章。</p>';
-        return;
+    add_filter('posts_orderby', 'nb2046_timeline_order', 10, 2);
+    $query = new WP_Query($args);
+    remove_filter('posts_orderby', 'nb2046_timeline_order', 10);
+    if (!$query->posts) {
+        echo '<p class="empty-state">这个分类暂时没有可归档的文章。</p>';
     }
-    _prime_post_caches($ids, false, true);
     $years = [];
-    foreach ($ids as $id) {
-        $date = get_post_meta($id, '_nb2046_created', true) ?: get_the_date('Y-m-d', $id);
-        $years[substr($date, 0, 4)][substr($date, 5, 2)][] = [$date, $id];
+    foreach ($query->posts as $post) {
+        $date = get_post_meta($post->ID, '_nb2046_created', true) ?: get_the_date('Y-m-d', $post);
+        $years[substr($date, 0, 4)][substr($date, 5, 2)][] = [$date, $post];
     }
-    krsort($years);
     foreach ($years as $year => $months) {
-        krsort($months);
         printf('<details><summary>%s 年 · %d 篇</summary>', esc_html($year), array_sum(array_map('count', $months)));
         foreach ($months as $month => $entries) {
-            rsort($entries);
             printf('<details><summary>%d 月 · %d 篇</summary><ul>', (int) $month, count($entries));
-            foreach ($entries as [$date, $id]) {
-                $title = get_the_title($id) ?: wp_html_excerpt(nb2046_plain(strip_shortcodes(get_post_field('post_content', $id))), 75, '…');
-                printf('<li><time datetime="%s">%s</time><a href="%s">%s</a></li>', esc_attr($date), esc_html($date), esc_url(get_permalink($id)), esc_html($title ?: '无题'));
+            foreach ($entries as [$date, $post]) {
+                $title = get_the_title($post) ?: '无题';
+                $url = get_permalink($post);
+                [$preview, $truncated] = nb2046_preview(strip_shortcodes($post->post_content));
+                printf('<li><time datetime="%s">%s</time><a href="%s">%s</a>', esc_attr($date), esc_html($date), esc_url($url), esc_html($title));
+                if ($preview !== '') {
+                    echo '<p class="entry-preview">' . esc_html($preview) . '</p>';
+                }
+                if ($truncated) {
+                    echo '<a class="continue" href="' . esc_url($url) . '">继续阅读</a>';
+                }
+                echo '</li>';
             }
             echo '</ul></details>';
         }
         echo '</details>';
     }
+    $archive_url = get_permalink();
+    if ($selected) {
+        $archive_url = add_query_arg('notebook', $selected, $archive_url);
+    }
+    $links = paginate_links([
+        'base' => str_replace('987654321', '%#%', add_query_arg('archive_page', '987654321', $archive_url)),
+        'format' => '', 'total' => $query->max_num_pages, 'current' => $page,
+        'prev_text' => '上一页', 'next_text' => '下一页',
+    ]);
+    if ($links) {
+        echo '<nav class="pagination" aria-label="时间档案分页"><div class="nav-links">' . $links . '</div></nav>';
+    }
+
+}
+
+function nb2046_timeline_order($order, $query) {
+    if (!$query->get('nb2046_timeline')) {
+        return $order;
+    }
+    global $wpdb;
+    return "COALESCE(NULLIF((SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = '_nb2046_created'
+        ORDER BY meta_id DESC LIMIT 1), ''), SUBSTRING({$wpdb->posts}.post_date, 1, 10)) DESC, {$wpdb->posts}.ID DESC";
 }
 
 add_filter('document_title_parts', function ($parts) {

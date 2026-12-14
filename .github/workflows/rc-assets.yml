@@ -18,4 +18,9 @@ jobs:
           set -euo pipefail
           gh release view "$RELEASE_TAG" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease' | grep -Fx true
           (cd dist && sha256sum -c SHA256SUMS)
-          gh release upload "$RELEASE_TAG" dist/2046-theme-1.0.0.zip dist/2046-core-1.0.0.zip dist/SHA256SUMS
+          assets=(dist/2046-theme-1.0.1.zip dist/2046-core-1.0.0.zip dist/SHA256SUMS)
+          if [[ -d review-evidence ]]; then
+            zip -qr dist/2046-theme-review-1.0.1.zip review-evidence
+            assets+=(dist/2046-theme-review-1.0.1.zip)
+          fi
+          gh release upload "$RELEASE_TAG" "${assets[@]}"

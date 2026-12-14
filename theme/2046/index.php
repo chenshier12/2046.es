@@ -16,7 +16,7 @@
             <?php while (have_posts()) : the_post(); nb2046_entry(false); endwhile; ?>
             <?php the_posts_pagination(['prev_text' => '上一页', 'next_text' => '下一页']); ?>
         <?php elseif (!is_search() || get_search_query(false) !== '') : ?>
-            <p><?php echo is_search() ? '没有找到相关文章。' : '这个列表暂时没有文章。'; ?></p>
+            <p class="empty-state"><?php echo is_search() ? '没有找到相关文章。' : '这个列表暂时没有文章。'; ?></p>
         <?php endif; ?>
     </main>
     <?php get_sidebar(); ?>

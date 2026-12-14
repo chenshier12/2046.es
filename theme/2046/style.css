@@ -1,23 +1,34 @@
 /*
 Theme Name: 2046 · 笔记空间
 Description: 以时间流、分类笔记和文学阅读为核心的主题。
-Version: 1.0.0
+Version: 1.0.1
 Requires at least: 6.5
 Requires PHP: 8.1
 License: GPL-2.0-or-later
 Text Domain: notebook2046
 */
-:root{color-scheme:light;--paper:#f8f7f3;--ink:#242422;--muted:#665f56;--accent:#8c4038;--rule:#dedad2;--serif:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif}
-@media(prefers-color-scheme:dark){:root:not([data-mode="light"]){color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842}}
-:root[data-mode="dark"]{color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842}
+:root{color-scheme:light;--paper:#f8f7f3;--ink:#242422;--muted:#665f56;--accent:#8c4038;--rule:#dedad2;--control-border:#9b9185;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif}
+@media(prefers-color-scheme:dark){:root:not([data-mode="light"]){color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842;--control-border:#847c70}}
+:root[data-mode="dark"]{color-scheme:dark;--paper:#20211f;--ink:#eee9dc;--muted:#bcb4a5;--accent:#e7a59a;--rule:#494842;--control-border:#847c70}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.8 system-ui,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.8 var(--sans)}
 a{color:inherit;text-underline-offset:.25em}
 a:hover,.current-menu-item>a,[aria-current="page"]{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 button,input,textarea,select{font:inherit;color:inherit}
 button,select,input[type="submit"]{cursor:pointer}
-button,input,textarea,select{background:var(--paper);border:1px solid var(--rule);padding:.25rem .55rem}
+button,input,textarea,select {
+    max-inline-size: 100%;
+    background: var(--paper);
+    border: 1px solid var(--control-border);
+    border-radius: .35rem;
+    padding: .35rem .65rem;
+}
+:is(button,select,input[type="submit"]):not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+:is(button,input[type="submit"]):disabled { cursor: default; opacity: .65; }
+:is(button,input[type="submit"]):not(:disabled):active { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
+textarea { resize: vertical; }
+:where(input,textarea)::placeholder { color: var(--muted); }
 [hidden]{display:none!important}
 img,video,iframe{max-width:100%}img{height:auto;vertical-align:middle}
 figure{max-width:100%;margin-inline:0}figcaption{color:var(--muted);font-size:.875rem}
@@ -38,7 +49,7 @@ figure{max-width:100%;margin-inline:0}figcaption{color:var(--muted);font-size:.8
 .menu-toggle{display:none}
 .main-grid{display:grid;grid-template-columns:minmax(0,780px) minmax(0,240px);justify-content:space-between;gap:clamp(2rem,7vw,7rem);padding-block:2.5rem 4rem}
 .reading{width:min(700px,100% - 40px);margin:auto;padding-block:2.5rem 4rem}
-.literary{width:min(640px,100% - 40px)}
+.reading.literary{width:min(640px,100% - 40px)}
 .literary .entry-body{font-family:var(--serif);font-size:var(--reading-size,1.15rem);line-height:1.95}
 .poetry .poem-text,.poetry .entry-body p,.poetry .wp-block-verse{white-space:pre-wrap;font-family:var(--serif)}
 .poetry p,.poetry figure,.poetry blockquote{margin-block:0 1rem}
@@ -63,9 +74,49 @@ h2{font-size:1.4rem;margin:.5rem 0 .65rem}
 .gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-block:.6rem 1rem}
 .gallery-grid[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gallery-grid[data-columns="1"]{grid-template-columns:1fr}
-.gallery-grid>a{display:block;position:relative}
-.gallery-grid img{width:100%;aspect-ratio:1;object-fit:cover}
-.gallery-grid[data-columns="1"] img{width:auto;aspect-ratio:auto}
+.gallery-grid > figure { min-width: 0; margin: 0; }
+.gallery-grid a { display: block; position: relative; }
+.gallery-grid img { max-inline-size: 100%; block-size: auto; inline-size: var(--nb-image-width, auto); aspect-ratio: var(--nb-image-ratio, auto); }
+.entry-body :is(img, picture, figure, .wp-caption, .wp-block-image, .wp-block-gallery, .gallery-item) {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+}
+.entry-body img,
+.entry-body .wp-block-gallery.has-nested-images figure.wp-block-image:not(#individual-image) img {
+    inline-size: var(--nb-image-width, auto) !important;
+    block-size: auto !important;
+    aspect-ratio: var(--nb-image-ratio, auto) !important;
+    flex: 0 0 auto;
+    object-fit: contain;
+}
+.entry-body .wp-block-gallery.has-nested-images figure.wp-block-image { justify-content: flex-start; }
+.entry-body :is(figcaption, .wp-caption-text, .gallery-caption) {
+    position: static;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+}
+.entry-body figure.wp-block-image figcaption,
+.entry-body .wp-block-gallery.has-nested-images figure.wp-block-image:not(#individual-image) figcaption {
+    position: static;
+    background: transparent;
+    color: var(--muted);
+    padding: .25rem 0 0;
+    max-block-size: none;
+    overflow: visible;
+}
+.entry-featured { margin: .75rem 0 1rem; }
+.entry-body .gallery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .55rem;
+}
+.entry-body .gallery-item { flex: 1 1 7rem; margin: 0; }
+.entry-body .gallery-item dd { margin-inline: 0; }
+.entry-body .wp-caption { box-sizing: border-box; }
+@media (max-width: 480px) {
+    .entry-body :is(.alignleft, .alignright) { float: none; margin-inline: 0; }
+}
 .more-images{position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:white;font-size:1.4rem}
 .entry-body pre,.entry-body .wp-block-table,.table-scroll{overflow:auto;max-width:100%;border:1px solid var(--rule);padding:.5rem}
 .entry-body blockquote{border-inline-start:2px solid var(--rule);margin-inline:0;padding-inline-start:1rem}
@@ -78,7 +129,11 @@ dialog canvas{display:block;height:auto;max-width:22rem;margin:1rem auto;border:
 .image-dialog figure{max-height:65vh;overflow:auto;touch-action:pan-y}
 .image-dialog img{max-height:64vh;object-fit:contain}
 .image-dialog img.zoom{max-height:none;max-width:none;width:180%}
+.archive-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-block-end: 1rem; }
 .archive details{border-bottom:1px solid var(--rule);padding:.65rem 0}
+.archive details details { border: 0; padding-inline-start: .8rem; }
+.archive details li { margin-block: .7rem; overflow-wrap: anywhere; }
+.archive .entry-preview { color: var(--muted); margin-block: .25rem; }
 .archive summary{cursor:pointer}
 .archive time{font-variant-numeric:tabular-nums;color:var(--muted);margin-inline-end:1rem}
 .comments{margin-block:2rem;border-top:1px solid var(--rule);padding-top:1rem}
@@ -86,10 +141,11 @@ dialog canvas{display:block;height:auto;max-width:22rem;margin:1rem auto;border:
 .comment-body{overflow-wrap:anywhere;border-bottom:1px solid var(--rule);padding-block:1rem}
 .comments textarea{width:100%}
 .search-form{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.search-form label { max-inline-size: 100%; }
 .search-form input{max-width:100%;width:14rem}
 .pagination{display:flex;gap:.5rem}
 @media(max-width:780px){
-.wrap,.reading,.literary{width:calc(100% - 32px)}
+.wrap,.reading,.reading.literary{width:calc(100% - 32px)}
 .masthead .wrap{flex-wrap:wrap;gap:.25rem .75rem;padding-block:.85rem}
 .menu-toggle{display:inline-block}
 .site-navigation{display:none;order:3;flex-basis:100%}
@@ -97,6 +153,106 @@ dialog canvas{display:block;height:auto;max-width:22rem;margin:1rem auto;border:
 .main-grid{display:block;padding-top:1.5rem}
 .sidebar{display:none}
 }
-.inline-image{display:inline-block;border:0;padding:0;max-width:100%;background:transparent;cursor:zoom-in}
+.inline-image{display:inline-block;border:0;padding:0;max-width:100%;background:transparent;cursor:zoom-in;vertical-align:middle}
 .pagination .nav-links{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1rem}
 .actions button{min-width:44px;text-align:start}
+
+.pagination { margin-block: 1.25rem 0; }
+.pagination .page-numbers {
+    display: inline-flex;
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+    padding: .25rem .6rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: .35rem;
+}
+.pagination .current { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
+.site-navigation a { display: inline-block; padding-block: .2rem; }
+.actions a { display: inline-flex; min-block-size: 44px; align-items: center; }
+.empty-state, .comments .must-log-in { padding: .65rem .85rem; border-inline-start: 2px solid var(--rule); }
+.comment-awaiting-moderation, [data-like-status] { color: var(--accent); }
+.comments label { display: block; margin-block-end: .25rem; }
+.comment-form input[type="submit"] { padding-inline: .85rem; }
+
+.share-dialog {
+    inline-size: min(30rem, calc(100% - 2rem));
+    max-block-size: min(86vh, calc(100% - 2rem));
+    max-block-size: min(86dvh, calc(100% - 2rem));
+    padding: 1rem 1.15rem;
+    border-radius: .75rem;
+    box-shadow: 0 18px 56px #0003;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.share-dialog::backdrop { background: rgb(28 22 17 / 55%); }
+body:has(.share-dialog[open]) { overflow: hidden; }
+.share-heading { padding-block-end: .55rem; }
+.share-heading h2 { margin: 0; font-size: 1.2rem; }
+.dialog-close {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 50%;
+    font-size: 1.7rem;
+    line-height: 1;
+}
+.share-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+    gap: .35rem;
+}
+.share-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .3rem;
+    min-block-size: 4.1rem;
+    padding: .55rem .3rem;
+    border-color: transparent;
+    border-radius: .5rem;
+    color: var(--ink);
+    font-size: .875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.share-option svg {
+    display: block;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    color: var(--accent);
+}
+.share-option[aria-pressed="true"], .share-option:hover, .dialog-close:hover {
+    background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+    color: var(--accent);
+}
+.share-status { margin-block: .5rem; color: var(--accent); font-size: .875rem; }
+.share-status:empty { margin: 0; }
+.share-link input { display: block; inline-size: 100%; }
+.share-editor { margin-block-start: .8rem; padding-block-start: .8rem; border-block-start: 1px solid var(--rule); }
+.share-excerpt { display: block; }
+.share-excerpt textarea { display: block; margin-block: .25rem .7rem; }
+.share-settings { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; }
+.share-settings label { font-size: .875rem; }
+.share-editor canvas { max-inline-size: min(100%, 19rem); margin-block: .8rem; }
+.share-save { display: block; margin-inline: auto; color: var(--accent); }
+@media (max-width: 600px) {
+    .share-dialog {
+        inset: auto 0 0;
+        margin: 0;
+        inline-size: 100%;
+        max-inline-size: none;
+        max-block-size: 90vh;
+        max-block-size: 90dvh;
+        border-radius: .85rem .85rem 0 0;
+        padding: .8rem max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+}
